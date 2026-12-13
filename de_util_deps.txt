@@ -68,6 +68,7 @@ neovim
 xh
 gping
 netcat
+rclone
 
 # VCS and remote repository management
 lazygit
