@@ -60,13 +60,12 @@ printf "\nSystem-wide, from source, local installation of basic utilites:\n\n"
 printf "\nSetting up, system-wide Xorg configuration:\n\n"
 ##########################################################
 
-printf "\nSetting Xorg keyboard config and Esc - Caps Lock swap.\n\n"
+printf "\nSetting Xorg keyboard config.\n\n"
 if ! grep -F -q 'Option "XkbLayout"' /etc/X11/xorg.conf.d/*; then
   echo 'Section "InputClass"
   Identifier "system-keyboard"
   MatchIsKeyboard "on"
   Option "XkbLayout" "hu"
-  Option "XkbOptions" "caps:swapescape"
 EndSection' >'00-keyboard.conf'
   chmod 'o+rx' '00-keyboard.conf'
   sudo mkdir -p '/etc/X11/xorg.conf.d/'
@@ -127,27 +126,21 @@ sudo mkdir -p '/etc/skel/.xinitrc.d'
 printf "\nSetting up console and shell system-wide configuration.\n\n"
 ######################################################################
 
-printf "\nSetting up Esc - Caps Lock swap on console:\n\n"
-if ! grep -F -q "loadkeys '/etc/swap-esc-capslock.kmap'" '/etc/rc.local'; then
-  dumpkeys >'swap-esc-capslock.kmap'
-  echo 'set extended
-set number
-% global!/^keycode.*(Escape|Caps_Lock)/d
-% s/Caps_Lock/caps/
-% s/Escape/Caps_Lock/
-% s/caps/Escape/
-xit' | sudo ex 'swap-esc-capslock.kmap'
-  chmod 'o+rx' 'swap-esc-capslock.kmap'
-  sudo mv 'swap-esc-capslock.kmap' '/etc/'
-  sudo ex '/etc/rc.local' <<'EOF'
-set number
-$
-append
+printf "\nSetting up system-wide Esc - Caps Lock swap:\n\n"
+if ! [ -r '/etc/udev/hwdb.d/61-swap-esc-capslock.hwdb' ] ||
+  ! grep -F -q 'KEYBOARD_KEY_\(01\|3a\|70029\|70039\)=\(esc\|capslock\)' \
+    '/etc/udev/hwdb.d/61-swap-esc-capslock.hwdb'; then
+  echo '# Internal / AT keyboards (DMI-scoped prefix)
+evdev:atkbd:dmi:bvn*:bvr*:bd*:svn*:pn*:*
+ KEYBOARD_KEY_01=capslock
+ KEYBOARD_KEY_3a=esc
 
-loadkeys '/etc/swap-esc-capslock.kmap'
-.
-xit
-EOF
+# USB keyboards (bus 0003 prefix)
+evdev:input:b0003*
+ KEYBOARD_KEY_70029=capslock
+ KEYBOARD_KEY_70039=esc' >'61-swap-esc-capslock.hwdb'
+  chmod 'o+rx' '61-swap-esc-capslock.hwdb'
+  sudo mv '61-swap-esc-capslock.hwdb' '/etc/udev/hwdb.d/'
 fi
 
 printf "\nConfiguring gpm to not start at boot:\n\n"
